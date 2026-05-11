@@ -15,7 +15,7 @@ import {
   TOOL_TODO_WRITE_SHORT_NAME,
 } from "@shared";
 import type { ChatStatus, DynamicToolUIPart, ToolUIPart } from "ai";
-import { BotIcon, CheckCircleIcon, ClockIcon } from "lucide-react";
+import { BotIcon, CheckCircleIcon, ClockIcon, Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import {
   Fragment,
@@ -144,6 +144,7 @@ interface ChatMessagesProps {
   agentName?: string;
   selectedModel?: string;
   modelSource?: ModelSource | null;
+  isContextCompacting?: boolean;
   unsafeContextBoundary?: archestraApiTypes.GetInteractionResponses["200"]["unsafeContextBoundary"];
 }
 
@@ -191,6 +192,7 @@ export function ChatMessages({
   agentName,
   selectedModel,
   modelSource,
+  isContextCompacting = false,
   unsafeContextBoundary,
 }: ChatMessagesProps) {
   const isStreamingStalled = useStreamingStallDetection(messages, status);
@@ -255,6 +257,7 @@ export function ChatMessages({
   const { getSession } = useGlobalChat();
   const session = conversationId ? getSession(conversationId) : null;
   const earlyToolUiStarts = session?.earlyToolUiStarts || {};
+  const contextCompaction = session?.contextCompaction;
 
   // Debounce resize mode change when exiting edit mode to let DOM settle
   const isEditing = editingPartKey !== null;
@@ -450,6 +453,12 @@ export function ChatMessages({
           <SensitiveContextStickyIndicator
             visible={showStickyUnsafeIndicator}
           />
+          {(contextCompaction?.isCompacting || isContextCompacting) && (
+            <div className="mx-auto mb-4 flex w-fit items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              <Loader2Icon className="size-4 animate-spin" />
+              Compacting earlier context
+            </div>
+          )}
           {unsafeContextBoundary?.kind === "preexisting_untrusted" && (
             <PreexistingUnsafeContextDivider dividerRef={unsafeBoundaryRef} />
           )}

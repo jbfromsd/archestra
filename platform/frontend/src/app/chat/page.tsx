@@ -94,6 +94,7 @@ import {
 import { useRecentlyGeneratedTitles } from "@/lib/chat/chat.hook";
 import {
   fetchConversationEnabledTools,
+  useCompactConversation,
   useConversation,
   useCreateConversation,
   useHasPlaywrightMcpTools,
@@ -805,6 +806,7 @@ export function ChatPageContent({
 
   // Stop chat stream mutation (signals backend to abort subagents)
   const stopChatStreamMutation = useStopChatStream();
+  const compactConversationMutation = useCompactConversation();
 
   // Persist artifact panel state
   const toggleArtifactPanel = useCallback(() => {
@@ -875,6 +877,7 @@ export function ChatPageContent({
   const setPendingCustomServerToolCall =
     chatSession?.setPendingCustomServerToolCall;
   const tokenUsage = chatSession?.tokenUsage;
+  const contextCompaction = chatSession?.contextCompaction;
 
   const {
     conversationAgentId,
@@ -944,6 +947,16 @@ export function ChatPageContent({
 
   // Use actual token usage when available from the stream (no fallback to estimation)
   const tokensUsed = tokenUsage?.totalTokens;
+  const isContextCompacting =
+    !!contextCompaction?.isCompacting || compactConversationMutation.isPending;
+
+  const handleCompactConversation = useCallback(async () => {
+    if (!conversationId || isReadOnlyConversation) {
+      return;
+    }
+
+    await compactConversationMutation.mutateAsync({ id: conversationId });
+  }, [compactConversationMutation, conversationId, isReadOnlyConversation]);
 
   useEffect(() => {
     if (
@@ -1803,6 +1816,7 @@ export function ChatPageContent({
                     agentId={currentProfileId || initialAgentId || undefined}
                     messages={messages}
                     status={status}
+                    isContextCompacting={isContextCompacting}
                     optimisticToolCalls={optimisticToolCalls}
                     isLoadingConversation={isLoadingConversation}
                     onMessagesUpdate={setMessages}
@@ -1943,6 +1957,8 @@ export function ChatPageContent({
                           conversation?.agent?.llmApiKeyId ?? null
                         }
                         submitDisabled={isPlaywrightSetupVisible}
+                        isContextCompacting={isContextCompacting}
+                        onCompactConversation={handleCompactConversation}
                         isPlaywrightSetupVisible={isPlaywrightSetupVisible}
                         selectorAgentId={activeAgentId}
                         selectorAgentName={swappedAgentName ?? undefined}
